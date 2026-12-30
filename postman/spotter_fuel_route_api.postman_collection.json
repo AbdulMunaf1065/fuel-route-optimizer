@@ -1,0 +1,96 @@
+{
+  "info": {
+    "name": "Spotter Fuel Route Optimizer API",
+    "description": "Ready-to-import Postman collection demonstrating the Django 6.1 Fuel Route Optimizer API (single OSRM call, optimal O(N) fuel stop selection, GeoJSON + interactive Leaflet map).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/health/"
+      }
+    },
+    {
+      "name": "2. Optimize Route — New York to Los Angeles (Cross-Country)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\",\n  \"finish\": \"Los Angeles, CA\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/route/"
+      }
+    },
+    {
+      "name": "3. Optimize Route — Chicago to Miami",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Chicago, IL\",\n  \"finish\": \"Miami, FL\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/route/"
+      }
+    },
+    {
+      "name": "4. Optimize Route — GET Query Params (Seattle to Denver)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/route/?start=Seattle, WA&finish=Denver, CO",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "route", ""],
+          "query": [
+            { "key": "start", "value": "Seattle, WA" },
+            { "key": "finish", "value": "Denver, CO" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Optimize Route — Coordinate Objects & Empty Tank",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": { \"lat\": 41.8781, \"lon\": -87.6298 },\n  \"finish\": { \"lat\": 32.7767, \"lon\": -96.7970 },\n  \"start_fuel_miles\": 0\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/route/"
+      }
+    },
+    {
+      "name": "6. Short Route (< 500 mi, 0 Stops Needed)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Austin, TX\",\n  \"finish\": \"Dallas, TX\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/route/"
+      }
+    },
+    {
+      "name": "7. Error Case — Non-US Location (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"51.5074, -0.1278\",\n  \"finish\": \"Chicago, IL\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/route/"
+      }
+    }
+  ]
+}

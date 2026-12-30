@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotter Fuel Route Optimizer API</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #0f172a; background: #f1f5f9; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .card { width: 100%; max-width: 680px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06); }
+    h1 { font-size: 22px; font-weight: 800; color: #0f172a; }
+    .subtitle { font-size: 14px; color: #475569; margin-top: 6px; line-height: 1.5; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .pill { font-size: 12px; font-weight: 600; background: #eff6ff; color: #1d4ed8; padding: 4px 10px; border-radius: 999px; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 12px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.04em; }
+    input { padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    input:focus { outline: 2px solid #93c5fd; border-color: #2563eb; }
+    .btn { grid-column: 1 / -1; background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 12px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .btn:hover { background: #1d4ed8; }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .presets { margin-top: 12px; font-size: 12px; color: #64748b; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .presets button { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; color: #334155; }
+    .presets button:hover { background: #e2e8f0; }
+    .err { margin-top: 14px; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; font-size: 13px; display: none; }
+    .links { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; }
+    .links a { color: #2563eb; text-decoration: none; font-weight: 600; }
+    .links a:hover { text-decoration: underline; }
+    @media (max-width: 560px) { form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Spotter Fuel Route Optimizer API</h1>
+    <p class="subtitle">
+      Enter any two locations in the USA to compute the optimal driving route,
+      cost-effective fuel stops (500-mile max range, 10 MPG), and total fuel spend
+      using a single external OSRM routing call.
+    </p>
+    <div class="pills">
+      <span class="pill">{{ station_count }} US Fuel Stations</span>
+      <span class="pill">{{ city_count }} Indexed US Cities</span>
+      <span class="pill">500 mi Range · 10 MPG</span>
+      <span class="pill">1 OSRM Call / Route</span>
+    </div>
+
+    <form id="route-form">
+      <div class="field">
+        <label for="start">Start Location (USA)</label>
+        <input id="start" name="start" type="text" placeholder="e.g. New York, NY" required value="Chicago, IL" />
+      </div>
+      <div class="field">
+        <label for="finish">Finish Location (USA)</label>
+        <input id="finish" name="finish" type="text" placeholder="e.g. Los Angeles, CA" required value="Dallas, TX" />
+      </div>
+      <button id="submit-btn" class="btn" type="submit">Find Optimal Route &amp; Fuel Stops →</button>
+    </form>
+
+    <div class="presets">
+      <span>Try:</span>
+      <button type="button" data-s="New York, NY" data-f="Los Angeles, CA">NY → LA</button>
+      <button type="button" data-s="Chicago, IL" data-f="Miami, FL">Chicago → Miami</button>
+      <button type="button" data-s="Seattle, WA" data-f="Denver, CO">Seattle → Denver</button>
+      <button type="button" data-s="Austin, TX" data-f="Dallas, TX">Austin → Dallas (short)</button>
+    </div>
+
+    <div id="err" class="err"></div>
+
+    <div class="links">
+      <a href="/api/docs/" target="_blank">Interactive Swagger Docs (/api/docs/)</a>
+      <a href="/api/v1/health/" target="_blank">Health Check (/api/v1/health/)</a>
+      <a href="/admin/" target="_blank">Django Admin (/admin/)</a>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById('route-form');
+    const btn = document.getElementById('submit-btn');
+    const err = document.getElementById('err');
+
+    document.querySelectorAll('.presets button').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.getElementById('start').value = b.dataset.s;
+        document.getElementById('finish').value = b.dataset.f;
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Optimizing route...';
+      try {
+        const res = await fetch('/api/v1/route/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            start: document.getElementById('start').value.trim(),
+            finish: document.getElementById('finish').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || JSON.stringify(data));
+        }
+        window.location.href = data.map_url;
+      } catch (ex) {
+        err.textContent = ex.message || 'Request failed.';
+        err.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Find Optimal Route & Fuel Stops →';
+      }
+    });
+  </script>
+</body>
+</html>
